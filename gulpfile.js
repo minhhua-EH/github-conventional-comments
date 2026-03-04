@@ -4,6 +4,7 @@ const cleanCSS = require("gulp-clean-css");
 const sourcemaps = require("gulp-sourcemaps");
 const del = require("del");
 const esbuild = require("gulp-esbuild");
+const rename = require("gulp-rename");
 
 // Paths
 const paths = {
@@ -13,12 +14,18 @@ const paths = {
   html: "src/html/*.html",
   icons: "icons/*",
   manifest: "manifest.json",
+  manifestFirefox: "manifest.firefox.json",
   dist: "extension/",
+  distFirefox: "extension-firefox/",
 };
 
 // Clean
 function clean() {
   return del([paths.dist]);
+}
+
+function cleanFirefox() {
+  return del([paths.distFirefox]);
 }
 
 // Styles
@@ -45,7 +52,7 @@ function mainScript() {
         target: "es2017",
         format: "iife",
         platform: "browser",
-      })
+      }),
     )
     .pipe(gulp.dest(paths.dist));
 }
@@ -62,18 +69,74 @@ function settingsScript() {
         target: "es2017",
         format: "iife",
         platform: "browser",
-      })
+      }),
     )
     .pipe(gulp.dest(paths.dist));
 }
 
 const scripts = gulp.series(mainScript, settingsScript);
 
+function mainScriptFirefox() {
+  return gulp
+    .src(paths.mainTs)
+    .pipe(
+      esbuild({
+        outfile: "main.js",
+        bundle: true,
+        minify: true,
+        sourcemap: true,
+        target: "es2017",
+        format: "iife",
+        platform: "browser",
+      }),
+    )
+    .pipe(gulp.dest(paths.distFirefox));
+}
+
+function settingsScriptFirefox() {
+  return gulp
+    .src(paths.settingTs)
+    .pipe(
+      esbuild({
+        outfile: "settings.js",
+        bundle: true,
+        minify: true,
+        sourcemap: true,
+        target: "es2017",
+        format: "iife",
+        platform: "browser",
+      }),
+    )
+    .pipe(gulp.dest(paths.distFirefox));
+}
+
+const scriptsFirefox = gulp.series(mainScriptFirefox, settingsScriptFirefox);
+
+function stylesFirefox() {
+  return gulp
+    .src(paths.scss)
+    .pipe(sourcemaps.init())
+    .pipe(sass().on("error", sass.logError))
+    .pipe(cleanCSS())
+    .pipe(sourcemaps.write("."))
+    .pipe(gulp.dest(paths.distFirefox));
+}
+
 // Copy files
 function copy() {
   return gulp
     .src([paths.manifest, paths.html, paths.icons], { encoding: false })
     .pipe(gulp.dest(paths.dist));
+}
+
+function copyFirefox() {
+  gulp
+    .src(paths.manifestFirefox, { encoding: false })
+    .pipe(rename("manifest.json"))
+    .pipe(gulp.dest(paths.distFirefox));
+  return gulp
+    .src([paths.html, paths.icons], { encoding: false })
+    .pipe(gulp.dest(paths.distFirefox));
 }
 
 // Watch
@@ -83,13 +146,29 @@ function watch() {
   gulp.watch([paths.manifest, paths.html], copy);
 }
 
+function watchFirefox() {
+  gulp.watch(paths.scss, stylesFirefox);
+  gulp.watch("src/*.ts", scriptsFirefox);
+  gulp.watch([paths.manifestFirefox, paths.html], copyFirefox);
+}
+
 // Build tasks
 const build = gulp.series(clean, styles, scripts, copy);
 const dev = gulp.series(build, watch);
+const buildFirefox = gulp.series(
+  cleanFirefox,
+  stylesFirefox,
+  scriptsFirefox,
+  copyFirefox,
+);
+const devFirefox = gulp.series(buildFirefox, watchFirefox);
 
 // Exports
 exports.clean = clean;
+exports.cleanFirefox = cleanFirefox;
 exports.scripts = scripts;
 exports.build = build;
 exports.dev = dev;
+exports.buildFirefox = buildFirefox;
+exports.devFirefox = devFirefox;
 exports.default = build;

@@ -6,7 +6,10 @@
   "scripts": {
     "build": "gulp build",
     "dev": "gulp dev",
-    "clean": "gulp clean"
+    "clean": "gulp clean",
+    "build:firefox": "gulp buildFirefox",
+    "dev:firefox": "gulp devFirefox",
+    "clean:firefox": "gulp cleanFirefox"
   },
   "keywords": [
     "github",
