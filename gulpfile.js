@@ -5,6 +5,7 @@ const sourcemaps = require("gulp-sourcemaps");
 const del = require("del");
 const esbuild = require("gulp-esbuild");
 const rename = require("gulp-rename");
+const replace = require("gulp-replace");
 
 // Paths
 const paths = {
@@ -125,7 +126,16 @@ function stylesFirefox() {
 // Copy files
 function copy() {
   return gulp
-    .src([paths.manifest, paths.html, paths.icons], { encoding: false })
+    .src([paths.html, paths.icons], { encoding: false })
+    .pipe(gulp.dest(paths.dist));
+}
+
+// Update manifest version
+function generateManifest() {
+  const version = process.env.VERSION || "0.0.0";
+  return gulp
+    .src(paths.manifest)
+    .pipe(replace(/\"version\": \"<version>\"/, `\"version\": \"${version}\"`))
     .pipe(gulp.dest(paths.dist));
 }
 
@@ -153,7 +163,7 @@ function watchFirefox() {
 }
 
 // Build tasks
-const build = gulp.series(clean, styles, scripts, copy);
+const build = gulp.series(clean, styles, scripts, copy, generateManifest);
 const dev = gulp.series(build, watch);
 const buildFirefox = gulp.series(
   cleanFirefox,

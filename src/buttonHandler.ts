@@ -78,16 +78,14 @@ function onButtonBarClick(e: MouseEvent) {
 
     selectedLabel = label;
     selectedDecoration = ""; // Reset on new label selection
-    const commentType = COMMENT_TYPES.find((c) => c.label === label);
+    const commentType = COMMENT_TYPES.find((c) => c.label === selectedLabel);
 
-    if (commentType?.decorations?.length) {
-      renderDecorationButtons(buttonBar, label);
-    } else {
-      // No decorations, just insert label
-      const snippet = generateSnippet(label, Decorator.NONE);
-      if (activeEditor) insertSnippet(activeEditor, snippet);
-      renderLabelButtons(buttonBar, selectedLabel); // Re-render with active label
-    }
+    if (commentType?.decorations?.length) renderDecorationButtons(buttonBar, selectedLabel);
+    else renderLabelButtons(buttonBar, selectedLabel);
+
+    const snippet = generateSnippet(label, Decorator.NONE);
+    if (activeEditor) insertSnippet(activeEditor, snippet);
+
     return;
   }
 
@@ -127,10 +125,9 @@ function renderLabelButtons(
 
   COMMENT_TYPES.forEach((type) => {
     const button = document.createElement("button");
+    button.title = type.description || "";
     button.className = "cc-button";
-    if (type.label === activeLabel) {
-      button.classList.add("active");
-    }
+    if (type.label === activeLabel) button.classList.add("active");
     button.dataset.label = type.label;
     button.textContent = type.label;
     button.type = "button";
@@ -167,10 +164,9 @@ function renderDecorationButtons(
     DECORATIONS.filter((d) => decorationLabels.includes(d.label)).forEach(
       (d) => {
         const button = document.createElement("button");
+        button.title = d.description || "";
         button.className = "cc-button";
-        if (d.label === activeDecoration) {
-          button.classList.add("active");
-        }
+        if (d.label === activeDecoration) button.classList.add("active");
         button.dataset.decoration = d.label;
         button.textContent = d.label;
         button.type = "button";
@@ -214,12 +210,6 @@ function cleanupButtonBar() {
 function handleFocusIn(e: FocusEvent) {
   const target = e.target as HTMLElement;
   if (!target) return;
-
-  const isTextarea = target.tagName.toLowerCase() === "textarea";
-
-  if (!isTextarea) {
-    return;
-  }
 
   // If we focus on a new editor, clean up the old bar
   if (activeEditor && activeEditor !== target) {
